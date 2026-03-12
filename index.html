@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Carrom Pool 3D – Online</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Three.js for 3D -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <!-- Cannon-es (or similar) for physics (placeholder import via ES module in script below) -->
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #050910;
+      color: #f5f5f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    header {
+      padding: 12px 16px;
+      text-align: center;
+    }
+    header h1 {
+      font-size: 20px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    header p {
+      font-size: 12px;
+      opacity: 0.7;
+      margin-top: 4px;
+    }
+    #game-container {
+      width: 100%;
+      max-width: 900px;
+      aspect-ratio: 16 / 9;
+      background: #0b1724;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.7);
+      position: relative;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #ui-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 14px;
+    }
+    .top-bar, .bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .player-tag {
+      background: rgba(0,0,0,0.4);
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+    .room-link {
+      margin-top: 10px;
+      font-size: 11px;
+      opacity: 0.8;
+      text-align: center;
+    }
+    .room-link code {
+      background: rgba(255,255,255,0.06);
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Carrom Pool 3D</h1>
+    <p>Real physics • Play with friends by sharing the room link</p>
+  </header>
+
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+    <div id="ui-overlay">
+      <div class="top-bar">
+        <div class="player-tag">Player One • White</div>
+        <div class="player-tag">Player Two • Black</div>
+      </div>
+      <div class="bottom-bar">
+        <div>Turn: <span id="turn-label">White</span></div>
+        <div>Slide striker, drag to aim, release to shoot</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="room-link">
+    Room link (placeholder): <code id="room-url">https://your-domain.com/carrom?room=ABC123</code>
+  </div>
+
+  <script type="module">
+    // Basic 3D scene with Three.js
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1724);
+
+    const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+    camera.position.set(0, 10, 14);
+    camera.lookAt(0, 0, 0);
+
+    const light = new THREE.DirectionalLight(0xffffff, 1.2);
+    light.position.set(5, 10, 7);
+    scene.add(light);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+
+    // Simple carrom board placeholder
+    const boardGeo = new THREE.BoxGeometry(10, 0.3, 10);
+    const boardMat = new THREE.MeshPhongMaterial({ color: 0xdeb887 });
+    const board = new THREE.Mesh(boardGeo, boardMat);
+    scene.add(board);
+
+    // Simple striker placeholder
+    const strikerGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.2, 32);
+    const strikerMat = new THREE.MeshPhongMaterial({ color: 0xffffff });
+    const striker = new THREE.Mesh(strikerGeo, strikerMat);
+    striker.rotation.x = Math.PI / 2;
+    striker.position.set(0, 0.3, 4);
+    scene.add(striker);
+
+    // Resize handling
+    function resizeRenderer() {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (canvas.width !== width || canvas.height !== height) {
+        renderer.setSize(width, height, false);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+      }
+    }
+
+    // Placeholder physics & input (no real physics yet)
+    let aimAngle = 0;
+    let isDragging = false;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left - rect.width / 2;
+      const y = e.clientY - rect.top - rect.height / 2;
+      aimAngle = Math.atan2(-y, x);
+      striker.position.x = Math.cos(aimAngle) * 2;
+      striker.position.z = Math.sin(aimAngle) * 2 + 4;
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      isDragging = false;
+      // Here you would apply an impulse in the physics engine
+      // based on aimAngle and power.
+      console.log('Shoot with angle', aimAngle);
+    });
+
+    function animate() {
+      resizeRenderer();
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // Multiplayer & room link (placeholder)
+    // In a real app, you would:
+    // 1. Generate a room ID on a server
+    // 2. Use WebSockets/WebRTC to sync positions and turns
+    // 3. Update #room-url with the real URL
+  </script>
+</body>
+</html>
